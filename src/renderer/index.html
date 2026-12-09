@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Garment CAD</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">G</div><div><strong>GARMENT CAD</strong><small>2D CAD + конструирование · v0.4.0</small></div></div>
+    <div class="top-actions">
+      <button id="newProject" class="ghost">Новый</button>
+      <button id="openProject" class="ghost">Открыть</button>
+      <button id="saveProject" class="ghost">Сохранить проект</button>
+      <button id="undoAction" class="ghost" title="Отменить (Ctrl+Z)">↶</button>
+      <button id="redoAction" class="ghost" title="Повторить (Ctrl+Y)">↷</button>
+      <span class="separator"></span>
+      <button id="exportSvg" class="ghost">Экспорт SVG</button>
+      <button id="exportDxf" class="primary">Экспорт DXF</button>
+    </div>
+  </header>
+
+  <main class="app-layout">
+    <aside class="left-panel panel">
+      <div class="panel-heading">ИНСТРУМЕНТЫ</div>
+      <button class="tool active" data-tool="select"><span>↖</span> Выбор</button>
+      <button class="tool" data-tool="point"><span>＋</span> Точка</button>
+      <button class="tool" data-tool="line"><span>／</span> Линия</button>
+      <button class="tool" data-tool="measure"><span>↔</span> Измерение</button>
+      <button class="tool" data-tool="move"><span>✥</span> Перемещение</button>
+      <button class="tool" data-tool="rectangle"><span>▱</span> Прямоугольник</button>
+      <button class="tool" data-tool="circle"><span>◯</span> Окружность</button>
+      <button class="tool" data-tool="polyline"><span>⌁</span> Ломаная</button>
+      <button class="tool" data-tool="dimension"><span>↔</span> Размерная линия</button>
+      <div class="panel-divider"></div>
+      <div class="panel-heading">ПОСТРОЕНИЕ</div>
+      <button id="openSkirt" class="tool"><span>◫</span> Базовая юбка</button>
+      <button id="buildTrousers" class="tool"><span>♧</span> Основа брюк</button>
+      <button id="buildBodice" class="tool"><span>♙</span> Основа лифа</button>
+      <button id="buildDress" class="tool"><span>♧</span> Основа платья</button>
+      <button id="clearDrawing" class="tool danger"><span>⌫</span> Очистить поле</button>
+      <div class="tool-hint" id="toolHint">Выберите объект, чтобы увидеть его параметры.</div>
+      <div class="left-footer"><span class="status-dot"></span> Геометрическое ядро активно</div>
+    </aside>
+
+    <section class="workspace">
+      <div class="workspace-toolbar">
+        <div><strong id="documentTitle">Безымянный проект</strong><span class="crumb"> / Рабочее поле</span></div>
+        <div class="zoom-controls">
+          <button id="zoomOut" class="icon-btn">−</button><span id="zoomLabel">100%</span><button id="zoomIn" class="icon-btn">＋</button>
+          <button id="fitView" class="icon-btn" title="По размеру поля">⌗</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <svg id="drawing" viewBox="0 0 1200 760" role="img" aria-label="Рабочее поле для построения лекал">
+          <defs>
+            <pattern id="smallGrid" width="15" height="15" patternUnits="userSpaceOnUse">
+              <path d="M 15 0 L 0 0 0 15" fill="none" stroke="#252d39" stroke-width="0.7"/>
+            </pattern>
+            <pattern id="grid" width="75" height="75" patternUnits="userSpaceOnUse">
+              <rect width="75" height="75" fill="url(#smallGrid)"/>
+              <path d="M 75 0 L 0 0 0 75" fill="none" stroke="#344052" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="1200" height="760" fill="#141a23"/>
+          <rect width="1200" height="760" fill="url(#grid)"/>
+          <g id="drawingLayer"></g>
+          <g id="overlayLayer"></g>
+        </svg>
+        <div class="canvas-note">ЛКМ: действие инструмента · Колесо: масштаб</div>
+      </div>
+      <footer class="statusbar"><span id="statusMessage">Готово</span><span id="cursorPosition">X: — · Y: —</span><span>Единицы: мм внутри / см на панели</span></footer>
+    </section>
+
+    <aside class="right-panel panel">
+      <div class="panel-heading">СВОЙСТВА</div>
+      <section class="property-section">
+        <h3>Параметры построения</h3>
+        <label>Обхват талии, см<input id="waist" type="text" value="72" data-formula-var="waist" title="Например: H/4+10"></label>
+        <label>Обхват бёдер, см<input id="hip" type="text" value="96" data-formula-var="hip" title="Например: W+24"></label>
+        <label>Длина изделия, см<input id="length" type="text" value="60" data-formula-var="length" title="Например: 70-10*0.5"></label>
+        <label>Прибавка по бёдрам, см<input id="hipEase" type="text" value="2" data-formula-var="ease" title="Например: 2+0.5"></label>
+        <div id="formulaStatus" class="formula-status">Готово к расчёту</div>
+        <button id="buildSkirt" class="primary full">Построить базовую юбку</button>
+        <p class="field-note">Прототип строит две упрощённые детали по заданным меркам. Это демонстрационная геометрическая основа, а не утверждённая методика промышленного конструирования.</p>
+      </section>
+      <div class="panel-divider"></div>
+      <section class="property-section">
+        <h3>Формулы</h3>
+        <div class="formula-row"><input id="formulaName" type="text" placeholder="Имя, например P" maxlength="24"><input id="formulaExpression" type="text" placeholder="Формула, например H-W"></div>
+        <button id="addFormula" class="ghost full">Добавить переменную</button>
+        <div id="formulaList" class="formula-list"></div>
+        <p class="field-note">Переменные: W — талия, H — бёдра, L — длина, E — прибавка. Операторы: + − * / ^ % и функции abs, sqrt, round, min, max, sin, cos, tan.</p>
+      </section>
+      <div class="panel-divider"></div>
+      <section class="property-section">
+        <h3>Выбранный объект</h3>
+        <div id="selectionInfo" class="empty-state">Объект не выбран</div>
+      </section>
+      <div class="panel-divider"></div>
+      <section class="property-section">
+        <h3>Слои</h3>
+        <div class="layer-row"><span class="layer-swatch pattern"></span> Контур деталей <span class="layer-visible">●</span></div>
+        <div class="layer-row"><span class="layer-swatch construction"></span> Построения <span class="layer-visible">●</span></div>
+        <div class="layer-row"><span class="layer-swatch points"></span> Точки <span class="layer-visible">●</span></div>
+        <p class="field-note">Инструменты: Esc — отмена операции, Enter — завершить ломаную, Delete — удалить объект.</p>
+      </section>
+    </aside>
+  </main>
+  <script src="./geometry.js"></script>
+  <script src="./formulas.js"></script>
+  <script src="./renderer.js"></script>
+</body>
+</html>
